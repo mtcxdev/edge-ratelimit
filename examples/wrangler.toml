@@ -1,0 +1,11 @@
+name = "edge-ratelimit-example"
+main = "worker.ts"
+compatibility_date = "2026-02-24"
+
+[[durable_objects.bindings]]
+name = "LIMITS"
+class_name = "RateLimitObject"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["RateLimitObject"]
