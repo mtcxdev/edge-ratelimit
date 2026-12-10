@@ -60,3 +60,41 @@ test('DO storage failure propagates',async()=>{const f=fakeObject();f.ctx.storag
 test('DO adapter hashes identity and uses private command',async()=>{let name,body;const f=fakeObject();const ns={idFromName(n){name=n;return n},get(){return {async fetch(r){body=await r.clone().text();return f.object.fetch(r)}}}};const l=new RateLimiter(new DurableObjectStorage(ns),P('sliding-window',5,86400000));assert.equal((await l.consume('private-user')).allowed,true);assert.match(name,/^[a-f0-9]{64}$/);assert.ok(!body.includes('private-user'))});
 test('DO adapter rejects error response',async()=>{const s=new DurableObjectStorage({idFromName:n=>n,get:()=>({fetch:async()=>new Response(null,{status:500})})});await assert.rejects(s.consume('x',P('fixed-window'),1))});
 test('DO adapter rejects malformed result',async()=>{const s=new DurableObjectStorage({idFromName:n=>n,get:()=>({fetch:async()=>Response.json({allowed:true})})});await assert.rejects(s.consume('x',P('fixed-window'),1))});
+
+test('escaped maximum length identity remains usable',async()=>{
+  const l=new RateLimiter(new MemoryStorage({now:()=>0}),P('fixed-window'),'\u0000'.repeat(64));
+  assert.equal((await l.consume('\u0000'.repeat(256))).allowed,true);
+});
+test('identities with separators cannot collide',async()=>{
+  const s=new MemoryStorage({now:()=>0});
+  const a=new RateLimiter(s,P('fixed-window'),'a","b');
+  const b=new RateLimiter(s,P('fixed-window'),'a');
+  await a.consume('c',5);
+  assert.equal((await b.consume('b","c',5)).allowed,true);
+});
+test('exact sliding window agrees with reference model',()=>{
+  const policy=P('sliding-window',25,100);
+  let state,now=0,seed=123,history=[];
+  for(let i=0;i<2000;i++){
+    seed=(Math.imul(seed,1664525)+1013904223)>>>0;now+=seed%13;
+    const cost=1+((seed>>>8)%7);
+    history=history.filter(e=>e[0]>now-100);
+    const used=history.reduce((sum,e)=>sum+e[1],0);
+    const expected=used+cost<=25;
+    const result=transition(state,policy,cost,now);
+    assert.equal(result.decision.allowed,expected);
+    if(expected)history.push([now,cost]);
+    assert.equal(result.decision.remaining,25-history.reduce((sum,e)=>sum+e[1],0));
+    state=result.state;
+  }
+});
+test('token bucket never grants more than capacity plus refill',()=>{
+  const policy=P('token-bucket',10,100);
+  let state,total=0;
+  for(let now=0;now<1000;now++){
+    const result=transition(state,policy,1,now);
+    state=result.state;
+    if(result.decision.allowed)total++;
+    assert.ok(total<=10+Math.floor(now/10));
+  }
+});

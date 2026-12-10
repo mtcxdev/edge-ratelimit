@@ -34,7 +34,7 @@ function same(a:Policy,b:Policy):boolean {
   return a.algorithm===b.algorithm&&a.limit===b.limit&&a.windowMs===b.windowMs;
 }
 function validKey(k:string) {
-  if(typeof k!=='string'||!k.length||k.length>512)throw new RangeError('Bucket key must contain 1–512 characters');
+  if(typeof k!=='string'||!k.length||k.length>2048)throw new RangeError('Bucket key must contain 1–2048 characters');
 }
 /** Pure transition; never mutates the supplied state. A clock rollback cannot refill a bucket. */
 export function transition(previous:State|undefined,policy:Policy,cost:number,wallNow:number):{state:State;decision:Decision} {
