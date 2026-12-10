@@ -45,4 +45,6 @@ npm pack --dry-run
 
 Tests cover algorithms, concurrency, bounded state, weighted requests, storage failures, HTTP response helpers and a simulated Durable Object context. The simulation does not establish actual Cloudflare runtime compatibility. Live deployment, real Durable Object integration and compiled package verification are required before release.
 
+Verification: all 110 source-level tests passed on Node 24.22.1 against ad8fdbf, including 2,000 deterministic sliding-window reference-model transitions, token-bucket invariants and simulated Durable Object concurrency. npm and tsc are unavailable in the test sandbox; TypeScript compilation, npm package verification, hosted CI and real Cloudflare integration remain pending.
+
 MIT licensed.
