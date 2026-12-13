@@ -1,6 +1,26 @@
 # Edge Ratelimit
 
-Dependency-free TypeScript rate limiting for edge applications. Initial implementation under review, not published.
+Dependency-free TypeScript rate limiting for edge applications. Source implementation on main; not published.
+
+## Architecture
+
+**Runtime:** TypeScript edge library with storage adapters.
+
+`src/index.ts` combines versioned policies, fixed/sliding windows and token buckets with atomic storage. MemoryStorage is isolate-local; DurableObjectStorage delegates to a private SQLite-backed Durable Object. Storage failures reject consumption.
+
+## Capabilities
+
+Enforce weighted request budgets, report remaining capacity and retry timing, and use durable state when distributed enforcement is required.
+
+## Get started
+
+```sh
+git clone https://github.com/mtcxdev/edge-ratelimit.git
+cd edge-ratelimit
+npm install
+npm test
+npm pack
+```
 
 ## Usage
 
@@ -43,8 +63,12 @@ npm test
 npm pack --dry-run
 ```
 
-Tests cover algorithms, concurrency, bounded state, weighted requests, storage failures, HTTP response helpers and a simulated Durable Object context. The simulation does not establish actual Cloudflare runtime compatibility. Live deployment, real Durable Object integration and compiled package verification are required before release.
+Tests cover algorithms, concurrency, bounded state, weighted requests, storage failures, HTTP response helpers and a simulated Durable Object context. The simulation does not establish actual Cloudflare runtime compatibility. Live deployment and real Durable Object integration are required before release.
 
-Verification: all 110 source-level tests passed on Node 24.22.1 against ad8fdbf, including 2,000 deterministic sliding-window reference-model transitions, token-bucket invariants and simulated Durable Object concurrency. npm and tsc are unavailable in the test sandbox; TypeScript compilation, npm package verification, hosted CI and real Cloudflare integration remain pending.
+Verification: all 110 source-level tests passed on Node 24.22.1 against ad8fdbf, including 2,000 deterministic sliding-window reference-model transitions, token-bucket invariants and simulated Durable Object concurrency. npm and tsc are unavailable in the test sandbox; Hosted tests and package dry-run passed; real Cloudflare integration remains pending.
 
 MIT licensed.
+
+## Support development
+
+This project is MIT licensed. All implemented functionality is available without a donation, paid tier or license check. If it helps you, consider [sponsoring mtcxdev on GitHub](https://github.com/sponsors/mtcxdev) to support maintenance, documentation and future improvements. Sponsorship is entirely optional.
